@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Cache-Control" content="no-cache">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LED4Light – מסך לקוחות</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: friendly showroom host, short and clear, big touch targets
+   IDEA: a lit showroom vignette – the screen behaves like a lamp you can switch
+   PICTURE: pendant lamp over a sofa; tap 3000K/4000K/6500K and the room's light changes
+   COLOUR and TYPE: white + graphite #23262b, light-yellow accent #ffd21f; Rubik
+   LAYOUT: top bar, scene beside a 2x3 grid of big tiles; screensaver after idle */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#15171a);--ink:light-dark(#1b1d21,#f2f2ee);--mut:light-dark(#5d626b,#a9adb4);
+--card:light-dark(#f3f3f0,#20232a);--line:light-dark(#e2e2dc,#2e323a);--g:#23262b;--acc:#ffd21f;--light:#ffd08a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Rubik,"Segoe UI",Arial,sans-serif;overflow-x:clip;user-select:none;-webkit-user-select:none}
+a{color:inherit;text-decoration:none}
+[hidden]{display:none!important}
+@media(min-width:601px){.tiles:has(#reviewTile[hidden]) .tile.dark{grid-column:span 2}}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:8px 24px;padding:14px max(3vw,16px);background:var(--g);color:#f4f4f0}
+.brand{flex:none;display:flex;align-items:baseline;gap:10px;font-weight:700;font-size:26px;letter-spacing:.2px}
+.brand b{color:var(--acc)}
+.brand span{font-size:16px;font-weight:400;color:#c9ccd1}
+.meta{margin-inline-start:auto;display:flex;flex-wrap:wrap;gap:6px 22px;font-size:15px;color:#c9ccd1}
+.meta strong{color:#fff;font-weight:500}
+#clock{font-variant-numeric:tabular-nums;color:#fff;font-weight:500;font-size:18px}
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:clamp(16px,2vw,28px);padding:clamp(16px,2.2vw,30px) max(3vw,16px);min-height:calc(100vh - 62px)}
+.scene{background:var(--g);color:#f4f4f0;border-radius:22px;padding:22px;display:flex;flex-direction:column;gap:14px;overflow:hidden}
+.scene h1{margin:0;font-size:clamp(28px,3vw,40px);line-height:1.08;text-wrap:balance;font-weight:700}
+.scene p{margin:0;color:#c9ccd1;max-width:46ch}
+.fig{position:relative;flex:1;min-height:280px;border-radius:14px;overflow:hidden;background:#2b2e34}
+.fig svg{position:absolute;inset:0;width:100%;height:100%}
+.temps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.temps button{border:2px solid #3b3f47;background:#2b2e34;border-radius:14px;padding:12px 8px;min-height:64px;text-align:center;transition:border-color .2s,background .2s}
+.temps button b{display:block;font-size:20px;font-variant-numeric:tabular-nums}
+.temps button small{font-size:14px;color:#c9ccd1}
+.temps button[aria-pressed=true]{border-color:var(--acc);background:#33363d}
+#tip{min-height:3em;color:#e9e9e3;font-size:16px}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(150px,1fr);gap:clamp(12px,1.6vw,20px)}
+.tile{position:relative;display:flex;flex-direction:column;justify-content:space-between;gap:10px;border:0;text-align:start;background:var(--card);border-radius:20px;padding:20px 22px;overflow:hidden;transition:transform .12s}
+.tile:active{transform:scale(.98)}
+.tile h2{margin:0;font-size:24px;line-height:1.15;font-weight:700}
+.tile p{margin:0;color:var(--mut);font-size:16px;line-height:1.35}
+.tile .hd{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.tile .tx{display:flex;flex-direction:column;gap:4px}
+.tile svg.ic{flex:none;width:44px;height:44px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tile.hot{background:var(--acc);color:#1b1d21}.tile.hot p{color:#3c3a2a}
+.tile.dark{background:var(--g);color:#f4f4f0}.tile.dark p{color:#c9ccd1}
+.tag{font-size:14px;font-weight:500;background:rgba(0,0,0,.08);padding:4px 10px;border-radius:99px}
+.dark .tag{background:rgba(255,255,255,.12)}
+/* sheets */
+.sheet{position:fixed;inset:0;z-index:20;display:none;align-items:center;justify-content:center;background:rgba(10,11,13,.62);padding:16px}
+.sheet.on{display:flex}
+.panel{background:var(--bg);color:var(--ink);border-radius:24px;width:min(860px,100%);max-height:92vh;overflow:auto;padding:26px clamp(18px,3vw,34px)}
+.panel h3{margin:0 0 4px;font-size:clamp(26px,3vw,34px);line-height:1.1}
+.panel .sub{margin:0 0 18px;color:var(--mut)}
+.close{float:inline-end;border:0;background:var(--card);border-radius:99px;min-width:52px;min-height:52px;font-size:26px;line-height:1}
+.cats{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}
+.cats a{display:flex;align-items:center;min-height:72px;padding:12px 18px;border-radius:16px;background:var(--card);font-size:19px;font-weight:500}
+.cats a.sale{background:var(--acc);color:#1b1d21}
+.qrw{display:grid;grid-template-columns:auto minmax(0,1fr);gap:24px;align-items:center}
+.qr{background:#fff;border-radius:18px;padding:14px;width:min(300px,62vw)}
+.qr svg{display:block;width:100%;height:auto}
+.steps{margin:0;padding-inline-start:1.3em;font-size:18px}
+.steps li{margin-bottom:8px}
+.alt{margin-top:14px;color:var(--mut);font-size:16px}
+.alt bdi{color:var(--ink);font-weight:500;white-space:nowrap}
+/* screensaver */
+#saver{position:fixed;inset:0;z-index:40;display:none;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:#121316;color:#f4f4f0;text-align:center;padding:24px}
+#saver.on{display:flex}
+#glow{width:min(46vh,70vw);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,var(--sl,#ffd08a) 0,rgba(255,208,138,.0) 66%);transition:background 1.5s}
+#sv-t{font-size:clamp(34px,5vw,60px);font-weight:700;line-height:1.05;margin:0;text-wrap:balance}
+#sv-s{font-size:clamp(18px,2.2vw,24px);color:#c9ccd1;margin:0;max-width:34ch}
+.touch{margin-top:10px;border:2px solid var(--acc);color:var(--acc);border-radius:99px;padding:10px 26px;font-size:20px;font-weight:500}
+@media (prefers-reduced-motion:no-preference){#glow{animation:pulse 5s ease-in-out infinite}@keyframes pulse{50%{transform:scale(1.07)}}#cone,#bulb{transition:fill .6s,opacity .6s}}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}.fig{min-height:240px}}
+@media(max-width:600px){.tiles{grid-template-columns:minmax(0,1fr);grid-auto-rows:minmax(120px,auto)}.qrw{grid-template-columns:minmax(0,1fr);justify-items:center}.meta{margin-inline-start:0}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><b>LED4Light</b> לד תאורה <span>אולם תצוגה</span></div>
+  <div class="meta">
+    <span>א׳–ה׳ <strong><bdi dir="ltr">09:30–17:00</bdi></strong> · ו׳ <strong><bdi dir="ltr">09:30–13:00</bdi></strong></span>
+    <span>הבנאי 9, חולון</span>
+    <span id="clock"></span>
+  </div>
+</header>
+
+<main>
+  <section class="scene" aria-labelledby="h1">
+    <h1 id="h1">איזה אור מתאים לחדר שלך?</h1>
+    <p>געו בגוון וראו איך החדר משתנה.</p>
+    <div class="fig">
+      <svg viewBox="0 0 600 380" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <defs>
+          <linearGradient id="cg" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" style="stop-color:var(--light)" stop-opacity=".75"/>
+            <stop offset="1" style="stop-color:var(--light)" stop-opacity="0"/>
+          </linearGradient>
+          <radialGradient id="pool" cx=".5" cy=".5" r=".5">
+            <stop offset="0" style="stop-color:var(--light)" stop-opacity=".55"/>
+            <stop offset="1" style="stop-color:var(--light)" stop-opacity="0"/>
+          </radialGradient>
+          <radialGradient id="halo" cx=".5" cy=".5" r=".5">
+            <stop offset="0" style="stop-color:var(--light)" stop-opacity=".9"/>
+            <stop offset="1" style="stop-color:var(--light)" stop-opacity="0"/>
+          </radialGradient>
+        </defs>
+        <rect width="600" height="380" fill="#2b2e34"/>
+        <rect y="300" width="600" height="80" fill="#22252a"/>
+        <rect x="60" y="70" width="120" height="150" rx="4" fill="#33373e"/>
+        <rect x="72" y="82" width="96" height="126" rx="2" fill="#3c4048"/>
+        <polygon id="cone" points="268,118 332,118 470,330 130,330" fill="url(#cg)"/>
+        <ellipse cx="300" cy="322" rx="200" ry="34" fill="url(#pool)"/>
+        <!-- sofa -->
+        <rect x="170" y="238" width="260" height="62" rx="16" fill="#4a4f58"/>
+        <rect x="150" y="226" width="44" height="80" rx="14" fill="#555a64"/>
+        <rect x="406" y="226" width="44" height="80" rx="14" fill="#555a64"/>
+        <rect x="186" y="212" width="228" height="40" rx="14" fill="#5b616b"/>
+        <rect x="200" y="252" width="98" height="26" rx="8" fill="#646a75"/>
+        <rect x="302" y="252" width="98" height="26" rx="8" fill="#646a75"/>
+        <rect x="170" y="300" width="10" height="14" fill="#1c1e22"/><rect x="420" y="300" width="10" height="14" fill="#1c1e22"/>
+        <!-- plant -->
+        <rect x="486" y="262" width="40" height="44" rx="6" fill="#4a4f58"/>
+        <path d="M506 262c-20-30-16-62 0-78 16 16 20 48 0 78zm0 0c-30-14-42-38-36-58 22 4 34 30 36 58zm0 0c30-14 42-38 36-58-22 4-34 30-36 58z" fill="#3f6b55"/>
+        <!-- lamp -->
+        <line x1="300" y1="0" x2="300" y2="62" stroke="#8b9099" stroke-width="2"/>
+        <circle cx="300" cy="122" r="58" fill="url(#halo)"/>
+        <path d="M262 112 Q300 52 338 112 Z" fill="#e8e8e2"/>
+        <path d="M262 112 Q300 52 338 112" fill="none" stroke="#ffffff" stroke-width="2" opacity=".7"/>
+        <ellipse id="bulb" cx="300" cy="113" rx="34" ry="6" style="fill:var(--light)"/>
+      </svg>
+    </div>
+    <div class="temps" role="group" aria-label="גוון אור">
+      <button data-k="3000" aria-pressed="true"><b>3000K</b><small>חם</small></button>
+      <button data-k="4000" aria-pressed="false"><b>4000K</b><small>טבעי</small></button>
+      <button data-k="6500" aria-pressed="false"><b>6500K</b><small>קר</small></button>
+    </div>
+    <div id="tip" aria-live="polite"></div>
+  </section>
+
+  <section class="tiles" aria-label="מה תרצו לעשות?">
+    <button class="tile dark" data-open="catalog">
+      <div class="hd"><svg class="ic" viewBox="0 0 48 48"><path d="M24 6v8M14 26a10 10 0 0 1 20 0z"/><path d="M19 26v4a5 5 0 0 0 10 0v-4"/><path d="M10 38h28"/></svg></div>
+      <div class="tx"><h2>קטלוג המוצרים</h2><p>גופי תאורה, פסי לד, מסילות, תאורת גן, מאווררים ונורות</p></div>
+    </button>
+    <a class="tile" href="https://www.led4light.co.il/page/מחשבון-תאורה">
+      <div class="hd"><svg class="ic" viewBox="0 0 48 48"><rect x="11" y="6" width="26" height="36" rx="4"/><path d="M16 13h16v7H16zM17 27h2M23 27h2M29 27h2M17 34h2M23 34h2M29 34h2"/></svg></div>
+      <div class="tx"><h2>מחשבון תאורה</h2><p>כמה אור צריך בחדר? גודל והספק מומלצים</p></div>
+    </a>
+    <button class="tile hot" data-open="consult">
+      <div class="hd"><svg class="ic" viewBox="0 0 48 48"><rect x="8" y="12" width="32" height="24" rx="4"/><circle cx="24" cy="24" r="7"/><path d="M17 12l3-5h8l3 5"/></svg><span class="tag">חינם</span></div>
+      <div class="tx"><h2>צלמו את החדר</h2><p>שלחו תמונה בוואטסאפ וקבלו הצעת גופים והדמיה</p></div>
+    </button>
+    <button class="tile" data-open="quote">
+      <div class="hd"><svg class="ic" viewBox="0 0 48 48"><path d="M13 6h16l8 8v28H13z"/><path d="M29 6v8h8M18 22h14M18 28h14M18 34h9"/></svg></div>
+      <div class="tx"><h2>הצעת מחיר לפרויקט</h2><p>לאדריכלים, מעצבים, קבלנים ולקוחות פרטיים</p></div>
+    </button>
+    <a class="tile" href="https://www.led4light.co.il/category/חיסול">
+      <div class="hd"><svg class="ic" viewBox="0 0 48 48"><path d="M8 24 24 8h16v16L24 40z"/><circle cx="32" cy="16" r="3"/></svg><span class="tag">עד גמר המלאי</span></div>
+      <div class="tx"><h2>מבצעי חיסול</h2><p>גופי תאורה בהנחה</p></div>
+    </a>
+    <button class="tile" data-open="club">
+      <div class="hd"><svg class="ic" viewBox="0 0 48 48"><rect x="6" y="12" width="36" height="24" rx="3"/><path d="m6 14 18 13 18-13"/></svg></div>
+      <div class="tx"><h2>עדכונים ומבצעים</h2><p>הצטרפו לרשימת התפוצה מהטלפון</p></div>
+    </button>
+    <a class="tile" href="https://www.led4light.co.il/page/מידע-מקצועי">
+      <div class="hd"><svg class="ic" viewBox="0 0 48 48"><path d="M8 10h12a4 4 0 0 1 4 4v26a3 3 0 0 0-3-3H8zM40 10H28a4 4 0 0 0-4 4v26a3 3 0 0 1 3-3h13z"/></svg></div>
+      <div class="tx"><h2>מדריכים</h2><p>גווני תאורה, פסי לד ועוד</p></div>
+    </a>
+    <button class="tile" data-open="review" id="reviewTile" hidden>
+      <div class="hd"><svg class="ic" viewBox="0 0 48 48"><path d="m24 7 5 11 12 1-9 8 3 12-11-7-11 7 3-12-9-8 12-1z"/></svg></div>
+      <div class="tx"><h2>נהניתם?</h2><p>נשמח לביקורת בגוגל</p></div>
+    </button>
+  </section>
+</main>
+
+<div class="sheet" id="catalog" role="dialog" aria-modal="true" aria-labelledby="ct">
+  <div class="panel">
+    <button class="close" data-close aria-label="סגירה">×</button>
+    <h3 id="ct">קטלוג המוצרים</h3>
+    <p class="sub">בחרו קטגוריה</p>
+    <div class="cats" id="cats"></div>
+  </div>
+</div>
+
+<div class="sheet" id="qrSheet" role="dialog" aria-modal="true" aria-labelledby="qt">
+  <div class="panel">
+    <button class="close" data-close aria-label="סגירה">×</button>
+    <h3 id="qt"></h3>
+    <p class="sub" id="qs"></p>
+    <div class="qrw">
+      <div class="qr" id="qbox"></div>
+      <div><ol class="steps" id="qsteps"></ol>
+      <p class="alt" id="qalt"></p></div>
+    </div>
+  </div>
+</div>
+
+<div id="saver" role="button" aria-label="געו כדי להתחיל">
+  <div id="glow"></div>
+  <p id="sv-t"></p>
+  <p id="sv-s"></p>
+  <span class="touch">געו במסך כדי להתחיל</span>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script>
+{
+/* ===== הגדרות – אפשר לשנות כאן ===== */
+const IDLE_SECONDS = 90;           // אחרי כמה שניות בלי מגע יופיע מסך ההמתנה
+const GOOGLE_REVIEW_URL = ""; // קישור לביקורת בגוגל (ריק = האריח מוסתר)
+/* ==================================== */
+
+const WA = 'מספר הוואטסאפ: <bdi dir="ltr">054-803-2627</bdi> · טלפון: <bdi dir="ltr">03-6500293</bdi>';
+const QR = {
+  consult:{t:'צלמו את החדר – קבלו הצעה', s:'ייעוץ תאורה בוואטסאפ, ישירות מהטלפון שלכם', qr:"https://wa.me/972548032627?text=%D7%A9%D7%9C%D7%95%D7%9D%2C%20%D7%90%D7%A9%D7%9E%D7%97%20%D7%9C%D7%99%D7%99%D7%A2%D7%95%D7%A5%20%D7%AA%D7%90%D7%95%D7%A8%D7%94.%20%D7%9E%D7%A6%D7%A8%D7%A3/%D7%AA%20%D7%AA%D7%9E%D7%95%D7%A0%D7%94%20%D7%A9%D7%9C%20%D7%94%D7%97%D7%93%D7%A8%3A",
+    steps:['סרקו את הקוד במצלמת הטלפון','צלמו את החדר ושלחו בוואטסאפ','קבלו הצעת גופי תאורה והדמיה של לפני ואחרי']},
+  quote:{t:'הצעת מחיר לפרויקט', s:'שלחו תוכנית או רשימת גופים ונחזור אליכם', qr:"https://wa.me/972548032627?text=%D7%A9%D7%9C%D7%95%D7%9D%2C%20%D7%90%D7%A9%D7%9E%D7%97%20%D7%9C%D7%94%D7%A6%D7%A2%D7%AA%20%D7%9E%D7%97%D7%99%D7%A8%20%D7%9C%D7%A4%D7%A8%D7%95%D7%99%D7%A7%D7%98.%20%D7%9E%D7%A6%D7%A8%D7%A3/%D7%AA%20%D7%AA%D7%95%D7%9B%D7%A0%D7%99%D7%AA%20%D7%90%D7%95%20%D7%A8%D7%A9%D7%99%D7%9E%D7%AA%20%D7%92%D7%95%D7%A4%D7%99%D7%9D%3A",
+    steps:['סרקו את הקוד – תיפתח הודעת וואטסאפ מוכנה','צרפו תוכנית, רשימת גופים או צילומי מסך מהאתר','אפשר גם להוסיף מוצרים לעגלה באתר ולבחור "הצעת מחיר"']},
+  club:{t:'עדכונים ומבצעים', s:'קבלו עדכונים על קולקציות חדשות ומבצעים', qr:"https://wa.me/972548032627?text=%D7%A9%D7%9C%D7%95%D7%9D%2C%20%D7%90%D7%A9%D7%9E%D7%97%20%D7%9C%D7%94%D7%A6%D7%98%D7%A8%D7%A3%20%D7%9C%D7%A8%D7%A9%D7%99%D7%9E%D7%AA%20%D7%94%D7%AA%D7%A4%D7%95%D7%A6%D7%94%20%D7%9C%D7%A2%D7%93%D7%9B%D7%95%D7%A0%D7%99%D7%9D%20%D7%95%D7%9E%D7%91%D7%A6%D7%A2%D7%99%D7%9D.%20%D7%94%D7%A9%D7%9D%20%D7%A9%D7%9C%D7%99%3A",
+    steps:['סרקו את הקוד – תיפתח הודעה מוכנה','הוסיפו את שמכם ושלחו','זהו, אתם ברשימה']},
+  review:{t:'נשמח לביקורת שלכם', s:'זה לוקח פחות מדקה ועוזר לנו מאוד', qr:GOOGLE_REVIEW_URL,
+    steps:['סרקו את הקוד במצלמת הטלפון','בחרו כוכבים וכתבו כמה מילים','תודה!']}
+};
+const CATS = [
+  ['תאורה לסלון','category/תאורה-לסלון'],['תאורה לבית','page/page'],['תאורה מעוצבת','page/נורות-0'],
+  ['פסי לד ופרופילים','category/פס-לדים'],['פסי צבירה','category/פס-צבירה'],['פסי צבירה מגנטיים','category/פס-צבירה-מגנטיים'],
+  ['תאורת גן וחוץ','page/תאורה-לבית-1'],['מאווררי תקרה','category/מאווררי-תקרה'],['נורות לד','category/נורות-לד'],
+  ['תאורה לעסקים','category/תאורה-לעסקים'],['סרטוני הדרכה','category/סרטוני-הדרכה-1'],['מבצעי חיסול','category/חיסול',1]
+];
+const TEMPS = {
+  3000:{c:'#ffc978', tip:'<b>3000K – אור חם ונעים.</b> מתאים לסלון, לחדרי שינה ולפינת אוכל.'},
+  4000:{c:'#fff1d6', tip:'<b>4000K – אור טבעי.</b> מתאים למטבח, לחדרי רחצה, לחדר עבודה ולמשרד.'},
+  6500:{c:'#dceaff', tip:'<b>6500K – אור קר ובהיר.</b> מתאים למחסנים, לחניות, לסדנאות ולתאורת עבודה.'}
+};
+const SLIDES = [
+  ['איזה אור מתאים לחדר שלכם?','געו במסך ונסו בעצמכם: חם, טבעי או קר','#ffc978'],
+  ['צלמו את החדר, קבלו הצעה','ייעוץ תאורה והדמיה בוואטסאפ','#fff1d6'],
+  ['מבצעי חיסול','גופי תאורה בהנחה, עד גמר המלאי','#ffd21f'],
+  ['פסי לד ופרופילים','שקועים, צמודים ופרופילים למטבח','#dceaff'],
+  ['צביעה בכל גוון RAL','רוב הגופים ניתנים לצביעה, בתוספת תשלום','#ffb98a'],
+  ['מחשבון תאורה','גלו כמה אור צריך בכל חדר','#ffc978']
+];
+
+const $ = s => document.querySelector(s);
+const root = document.documentElement;
+const BASE = 'https://www.led4light.co.il/';
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+$('#cats').innerHTML = CATS.map(([n,p,s]) => `<a href="${esc(BASE+p)}"${s?' class="sale"':''}>${esc(n)}</a>`).join('');
+
+function setTemp(k){
+  root.style.setProperty('--light', TEMPS[k].c);
+  $('#tip').innerHTML = TEMPS[k].tip;
+  document.querySelectorAll('.temps button').forEach(b => b.setAttribute('aria-pressed', b.dataset.k == k));
+}
+document.querySelectorAll('.temps button').forEach(b => b.addEventListener('click', () => setTemp(b.dataset.k)));
+setTemp(3000);
+
+if (GOOGLE_REVIEW_URL) $('#reviewTile').hidden = false;
+
+const closeAll = () => document.querySelectorAll('.sheet.on').forEach(s => s.classList.remove('on'));
+document.querySelectorAll('[data-open]').forEach(b => b.addEventListener('click', () => {
+  const k = b.dataset.open;
+  if (k === 'catalog') { $('#catalog').classList.add('on'); return; }
+  const q = QR[k];
+  $('#qt').textContent = q.t; $('#qs').textContent = q.s;
+  {const g=qrcode(0,'M');g.addData(q.qr);g.make();$('#qbox').innerHTML=g.createSvgTag({cellSize:4,margin:2,scalable:true});}
+  $('#qsteps').innerHTML = q.steps.map(x => `<li>${esc(x)}</li>`).join('');
+  $('#qalt').innerHTML = k === 'review' ? '' : 'אין טלפון בהישג יד? ' + WA;
+  $('#qrSheet').classList.add('on');
+}));
+document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', closeAll));
+document.querySelectorAll('.sheet').forEach(s => s.addEventListener('click', e => { if (e.target === s) closeAll(); }));
+
+const clock = () => { $('#clock').textContent = new Date().toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'}); };
+clock(); setInterval(clock, 15000);
+
+let idle = 0, si = 0, slideT = null;
+const saver = $('#saver');
+function showSlide(){
+  const [t,s,c] = SLIDES[si++ % SLIDES.length];
+  $('#sv-t').textContent = t; $('#sv-s').textContent = s;
+  saver.style.setProperty('--sl', c);
+}
+function startSaver(){
+  closeAll(); setTemp(3000); window.scrollTo(0,0);
+  saver.classList.add('on'); si = 0; showSlide();
+  slideT = setInterval(showSlide, 6000);
+}
+function wake(){
+  idle = 0;
+  if (saver.classList.contains('on')) { saver.classList.remove('on'); clearInterval(slideT); }
+}
+['pointerdown','keydown','touchstart'].forEach(ev => document.addEventListener(ev, wake, {passive:true}));
+setInterval(() => { if (!saver.classList.contains('on') && ++idle >= IDLE_SECONDS) startSaver(); }, 1000);
+}
+</script>
+</body>
+</html>
