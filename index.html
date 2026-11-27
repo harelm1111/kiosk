@@ -72,6 +72,19 @@ main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:clamp
 .steps li{margin-bottom:8px}
 .alt{margin-top:14px;color:var(--mut);font-size:16px}
 .alt bdi{color:var(--ink);font-weight:500;white-space:nowrap}
+/* in-kiosk website view */
+#web{position:fixed;inset:0;z-index:30;display:none;flex-direction:column;background:#fff}
+#web.on{display:flex}
+.webbar{display:flex;align-items:center;gap:14px;padding:10px max(3vw,14px);background:var(--g);color:#fff}
+.webbar button{border:0;background:var(--acc);color:#1b1d21;font-weight:700;font-size:20px;border-radius:99px;padding:10px 24px;min-height:54px}
+.webbar span{color:#c9ccd1;font-size:16px}
+#webFrame{flex:1;width:100%;border:0;background:#fff}
+#ask{position:fixed;inset:0;z-index:35;display:none;align-items:center;justify-content:center;background:rgba(10,11,13,.62);padding:16px}
+#ask.on{display:flex}
+#ask .panel{text-align:center;max-width:540px}
+#ask .row{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:18px}
+#ask button{border:0;border-radius:99px;min-height:56px;padding:12px 26px;font-size:19px;font-weight:700;background:var(--card)}
+#ask button.go{background:var(--acc);color:#1b1d21}
 /* screensaver: new products */
 #saver{position:fixed;inset:0;z-index:40;display:none;background:#121316;color:#fff;overflow:hidden;cursor:pointer}
 #saver.on{display:block}
@@ -211,6 +224,18 @@ main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:clamp
   </div>
 </div>
 
+<div id="web" role="dialog" aria-modal="true" aria-label="האתר של לד תאורה">
+  <div class="webbar"><button id="webHome">→ חזרה למסך הבית</button><span>האתר של לד תאורה</span></div>
+  <iframe id="webFrame" title="האתר של לד תאורה"></iframe>
+</div>
+<div id="ask" role="alertdialog" aria-modal="true" aria-labelledby="askT">
+  <div class="panel">
+    <h3 id="askT">עדיין כאן?</h3>
+    <p class="sub">חוזרים למסך הבית בעוד <b id="askN">15</b> שניות</p>
+    <div class="row"><button class="go" id="askStay">כן, להמשיך לגלוש</button><button id="askHome">למסך הבית</button></div>
+  </div>
+</div>
+
 <div id="saver" role="button" aria-label="געו כדי להתחיל">
   <div class="sv-img" id="svA"></div><div class="sv-img" id="svB"></div>
   <div class="sv-shade"></div>
@@ -228,6 +253,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:clamp
 {
 /* ===== הגדרות – אפשר לשנות כאן ===== */
 const IDLE_SECONDS = 90;           // אחרי כמה שניות בלי מגע יופיע מסך ההמתנה
+const WEB_IDLE_SECONDS = 120;   // באתר: אחרי כמה שניות לשאול "עדיין כאן?"
 const GOOGLE_REVIEW_URL = ""; // קישור לביקורת בגוגל (ריק = האריח מוסתר)
 /* ==================================== */
 
@@ -309,6 +335,7 @@ function showSlide(){
   img.src = IMG(id);
 }
 function startSaver(){
+  if (Date.now() - LOADED > 20 * 60 * 1000) { location.reload(); return; }
   closeAll(); setTemp(3000); window.scrollTo(0,0);
   saver.classList.add('on'); si = 0; showSlide();
   slideT = setInterval(showSlide, 7000);
@@ -317,8 +344,27 @@ function wake(){
   idle = 0;
   if (saver.classList.contains('on')) { saver.classList.remove('on'); clearInterval(slideT); }
 }
+const LOADED = Date.now();
+let webT = null, askT = null;
+function openWeb(url){ closeAll(); $('#webFrame').src = url; $('#web').classList.add('on'); idle = 0; armWeb(); }
+function armWeb(){ clearTimeout(webT); webT = setTimeout(askStill, WEB_IDLE_SECONDS * 1000); }
+function askStill(){
+  let n = 15; $('#askN').textContent = n; $('#ask').classList.add('on');
+  clearInterval(askT);
+  askT = setInterval(() => { if (--n <= 0) closeWeb(); else $('#askN').textContent = n; }, 1000);
+}
+function closeAsk(){ clearInterval(askT); $('#ask').classList.remove('on'); }
+function closeWeb(){ closeAsk(); clearTimeout(webT); $('#web').classList.remove('on'); $('#webFrame').src = 'about:blank'; idle = 0; }
+$('#webHome').addEventListener('click', closeWeb);
+$('#askHome').addEventListener('click', closeWeb);
+$('#askStay').addEventListener('click', () => { closeAsk(); armWeb(); });
+document.addEventListener('click', e => {
+  const a = e.target.closest('a[href^="https://www.led4light.co.il"]');
+  if (!a) return;
+  e.preventDefault(); openWeb(a.href);
+});
 ['pointerdown','keydown','touchstart'].forEach(ev => document.addEventListener(ev, wake, {passive:true}));
-setInterval(() => { if (!saver.classList.contains('on') && ++idle >= IDLE_SECONDS) startSaver(); }, 1000);
+setInterval(() => { if (!saver.classList.contains('on') && !$('#web').classList.contains('on') && ++idle >= IDLE_SECONDS) startSaver(); }, 1000);
 }
 </script>
 </body>
