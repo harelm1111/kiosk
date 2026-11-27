@@ -72,14 +72,20 @@ main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:clamp
 .steps li{margin-bottom:8px}
 .alt{margin-top:14px;color:var(--mut);font-size:16px}
 .alt bdi{color:var(--ink);font-weight:500;white-space:nowrap}
-/* screensaver */
-#saver{position:fixed;inset:0;z-index:40;display:none;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:#121316;color:#f4f4f0;text-align:center;padding:24px}
-#saver.on{display:flex}
-#glow{width:min(46vh,70vw);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,var(--sl,#ffd08a) 0,rgba(255,208,138,.0) 66%);transition:background 1.5s}
-#sv-t{font-size:clamp(34px,5vw,60px);font-weight:700;line-height:1.05;margin:0;text-wrap:balance}
-#sv-s{font-size:clamp(18px,2.2vw,24px);color:#c9ccd1;margin:0;max-width:34ch}
-.touch{margin-top:10px;border:2px solid var(--acc);color:var(--acc);border-radius:99px;padding:10px 26px;font-size:20px;font-weight:500}
-@media (prefers-reduced-motion:no-preference){#glow{animation:pulse 5s ease-in-out infinite}@keyframes pulse{50%{transform:scale(1.07)}}#cone,#bulb{transition:fill .6s,opacity .6s}}
+/* screensaver: new products */
+#saver{position:fixed;inset:0;z-index:40;display:none;background:#121316;color:#fff;overflow:hidden;cursor:pointer}
+#saver.on{display:block}
+.sv-img{position:absolute;inset:0;background:#121316 center/cover no-repeat;opacity:0;transition:opacity 1.2s ease}
+.sv-img.show{opacity:1}
+.sv-shade{position:absolute;inset:0;background:linear-gradient(to top,rgba(10,11,13,.94) 0,rgba(10,11,13,.6) 30%,rgba(10,11,13,0) 55%),linear-gradient(to bottom,rgba(10,11,13,.75) 0,rgba(10,11,13,0) 16%)}
+.sv-top{position:absolute;top:0;inset-inline:0;padding:24px max(4vw,20px);font-size:24px;font-weight:700}
+.sv-top b{color:var(--acc)}
+.sv-txt{position:absolute;inset-inline:0;bottom:0;padding:0 max(5vw,24px) clamp(32px,6vh,72px);display:flex;flex-direction:column;align-items:center;text-align:center;gap:12px}
+.sv-new{background:var(--acc);color:#1b1d21;font-weight:700;font-size:18px;padding:6px 16px;border-radius:99px}
+#sv-t{font-size:clamp(30px,4.4vw,54px);font-weight:700;line-height:1.12;margin:0;text-wrap:balance;max-width:24ch;text-shadow:0 2px 12px rgba(0,0,0,.45)}
+#sv-s{font-size:clamp(17px,2vw,22px);color:#d9dbe0;margin:0}
+.touch{margin-top:16px;background:rgba(255,255,255,.12);border:2px solid var(--acc);color:#fff;border-radius:99px;padding:14px 36px;font-size:clamp(20px,2.6vw,30px);font-weight:700}
+@media (prefers-reduced-motion:no-preference){.sv-img.show{animation:kb 9s ease-out forwards}@keyframes kb{from{transform:scale(1)}to{transform:scale(1.08)}}.touch{animation:pulse 2.4s ease-in-out infinite}@keyframes pulse{50%{transform:scale(1.05)}}#cone,#bulb{transition:fill .6s,opacity .6s}}
 @media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}.fig{min-height:240px}}
 @media(max-width:600px){.tiles{grid-template-columns:minmax(0,1fr);grid-auto-rows:minmax(120px,auto)}.qrw{grid-template-columns:minmax(0,1fr);justify-items:center}.meta{margin-inline-start:0}}
 </style>
@@ -206,10 +212,15 @@ main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:clamp
 </div>
 
 <div id="saver" role="button" aria-label="געו כדי להתחיל">
-  <div id="glow"></div>
-  <p id="sv-t"></p>
-  <p id="sv-s"></p>
-  <span class="touch">געו במסך כדי להתחיל</span>
+  <div class="sv-img" id="svA"></div><div class="sv-img" id="svB"></div>
+  <div class="sv-shade"></div>
+  <div class="sv-top"><b>LED4Light</b> לד תאורה</div>
+  <div class="sv-txt">
+    <span class="sv-new">חדש באתר</span>
+    <p id="sv-t"></p>
+    <p id="sv-s"></p>
+    <span class="touch">געו במסך כדי להתחיל</span>
+  </div>
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
@@ -242,14 +253,9 @@ const TEMPS = {
   4000:{c:'#fff1d6', tip:'<b>4000K – אור טבעי.</b> מתאים למטבח, לחדרי רחצה, לחדר עבודה ולמשרד.'},
   6500:{c:'#dceaff', tip:'<b>6500K – אור קר ובהיר.</b> מתאים למחסנים, לחניות, לסדנאות ולתאורת עבודה.'}
 };
-const SLIDES = [
-  ['איזה אור מתאים לחדר שלכם?','געו במסך ונסו בעצמכם: חם, טבעי או קר','#ffc978'],
-  ['צלמו את החדר, קבלו הצעה','ייעוץ תאורה והדמיה בוואטסאפ','#fff1d6'],
-  ['מבצעי חיסול','גופי תאורה בהנחה, עד גמר המלאי','#ffd21f'],
-  ['פסי לד ופרופילים','שקועים, צמודים ופרופילים למטבח','#dceaff'],
-  ['צביעה בכל גוון RAL','רוב הגופים ניתנים לצביעה, בתוספת תשלום','#ffb98a'],
-  ['מחשבון תאורה','גלו כמה אור צריך בכל חדר','#ffc978']
-];
+/* מוצרים חדשים באתר: [תמונה, שם, קטגוריה] */
+const PRODUCTS = [["247026_251120261231310", "נאון Neon Flex - גליל 50 מטר", "פס לדים"], ["247025_251120261222465527", "תלוי כדור זכוכית חלבי אופל לבן - דגם ירח", "מנורות תלייה"], ["247024_251120261204095521", "תלוי כדור זכוכית 15 ס״מ בגווני ענבר, שקוף ועשן - דגם זוהר", "מנורות תלייה"], ["247023_251120261201461", "מנורת קריאה צמודת קיר עם מפסק - דגם אלון", "מנורות קריאה"], ["247022_251120261148021", "מנורת קיר מעל מראה - צינור זכוכית אופל 83 ס״מ - דגם קרן", "תאורה למראה"], ["247020_241120261437491", "מנורה תלויה כלוב מתכת שחור עם כיפת בטון - דגם גפן", "מנורות תלייה"], ["247021_241120261438171", "מנורה תלויה זכוכית אופל בעיצוב קפלים - דגם אוריגמי", "מנורות תלייה"], ["247019_241120261710305504", "מנורה תלויה לפינת אוכל - פס לד 145 ס״מ - דגם ציר", "מנורות תלייה"], ["247016_201120261224095493", "מנורת קיר עגולה טרוורטין וזהב 42 ס״מ - דגם אופק", "מנורות קיר"], ["247015_131120261137575446", "מנורת קיר / קריאה בגימור טרוורטין - דגם גבעה", "מנורות קיר"], ["247014_131120261153565448", "מנורת תלייה שלישייה עם כדורי זכוכית ואבן - דגם אורן", "מנורות תלייה"], ["247013_131120261200235449", "צמוד קיר/תקרה טרוורטין ופליז עם כדור זכוכית - דגם פנינה", "צמודי תקרה"], ["247012_161120260947555463", "מנורת תלייה צילינדר שחור דק - דגם ניצן", "מנורות תלייה"], ["247011_131120261222115451", "מנורת קריאה קירית לבן ועץ - דגם אגוז", "מנורות קיר"], ["247010_111120261339261", "מנורת תלייה זכוכית מפוספסת עם כדור בגימור שיש - דגם טל", "מנורות תלייה"], ["247009_131120261254175454", "מנורת תלייה סרט מתפתל בזהב מט - דגם זהבה", "מנורות תלייה"]];
+const IMG = id => 'https://www.led4light.co.il/images/itempics/' + id + '_large.jpg';
 
 const $ = s => document.querySelector(s);
 const root = document.documentElement;
@@ -287,15 +293,25 @@ clock(); setInterval(clock, 15000);
 
 let idle = 0, si = 0, slideT = null;
 const saver = $('#saver');
+let front = 0, tries = 0;
 function showSlide(){
-  const [t,s,c] = SLIDES[si++ % SLIDES.length];
-  $('#sv-t').textContent = t; $('#sv-s').textContent = s;
-  saver.style.setProperty('--sl', c);
+  const [id,t,s] = PRODUCTS[si++ % PRODUCTS.length];
+  const img = new Image();
+  img.onload = () => {
+    tries = 0;
+    const a = front ? $('#svA') : $('#svB'), b = front ? $('#svB') : $('#svA');
+    front = 1 - front;
+    a.style.backgroundImage = 'url("' + img.src + '")';
+    a.classList.remove('show'); void a.offsetWidth; a.classList.add('show'); b.classList.remove('show');
+    $('#sv-t').textContent = t; $('#sv-s').textContent = s;
+  };
+  img.onerror = () => { if (++tries < PRODUCTS.length) showSlide(); };
+  img.src = IMG(id);
 }
 function startSaver(){
   closeAll(); setTemp(3000); window.scrollTo(0,0);
   saver.classList.add('on'); si = 0; showSlide();
-  slideT = setInterval(showSlide, 6000);
+  slideT = setInterval(showSlide, 7000);
 }
 function wake(){
   idle = 0;
