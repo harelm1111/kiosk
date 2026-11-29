@@ -253,6 +253,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:clamp
 {
 /* ===== הגדרות – אפשר לשנות כאן ===== */
 const IDLE_SECONDS = 90;           // אחרי כמה שניות בלי מגע יופיע מסך ההמתנה
+const USE_IFRAME = false;       // false = האתר נפתח ישירות ב-Fully (במסך הזה עוגיות בתוך מסגרת לא עובדות)
 const WEB_IDLE_SECONDS = 120;   // באתר: אחרי כמה שניות לשאול "עדיין כאן?"
 const GOOGLE_REVIEW_URL = ""; // קישור לביקורת בגוגל (ריק = האריח מוסתר)
 /* ==================================== */
@@ -360,7 +361,7 @@ $('#askHome').addEventListener('click', closeWeb);
 $('#askStay').addEventListener('click', () => { closeAsk(); armWeb(); });
 document.addEventListener('click', e => {
   const a = e.target.closest('a[href^="https://www.led4light.co.il"]');
-  if (!a) return;
+  if (!a || !USE_IFRAME) return;
   e.preventDefault(); openWeb(a.href);
 });
 ['pointerdown','keydown','touchstart'].forEach(ev => document.addEventListener(ev, wake, {passive:true}));
