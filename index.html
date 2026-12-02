@@ -72,6 +72,18 @@ main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:clamp
 .steps li{margin-bottom:8px}
 .alt{margin-top:14px;color:var(--mut);font-size:16px}
 .alt bdi{color:var(--ink);font-weight:500;white-space:nowrap}
+/* SKU search */
+.tiles{grid-template-rows:auto}
+.tile.search{grid-column:1/-1;flex-direction:row;align-items:center;justify-content:flex-start;gap:18px;padding:18px 22px;background:var(--bg);border:3px solid var(--acc)}
+.panel.sku{width:min(520px,100%)}
+.skuval{height:84px;border:3px solid var(--line);border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:44px;font-weight:700;letter-spacing:4px;font-variant-numeric:tabular-nums;margin-bottom:14px;background:var(--card)}
+.skuval:empty::before{content:"_ _ _ _ _ _";color:var(--mut);letter-spacing:2px}
+.pad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;direction:ltr}
+.pad button{min-height:76px;border:0;border-radius:16px;background:var(--card);font-size:32px;font-weight:700}
+.pad button.fn{font-size:22px}
+.pad button:active{background:var(--acc);color:#1b1d21}
+.gobtn{margin-top:14px;width:100%;min-height:72px;border:0;border-radius:99px;background:var(--acc);color:#1b1d21;font-size:26px;font-weight:700}
+.gobtn:disabled{opacity:.45}
 /* in-kiosk website view */
 #web{position:fixed;inset:0;z-index:30;display:none;flex-direction:column;background:#fff}
 #web.on{display:flex}
@@ -167,6 +179,10 @@ main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:clamp
   </section>
 
   <section class="tiles" aria-label="מה תרצו לעשות?">
+    <button class="tile search" data-open="sku">
+      <svg class="ic" viewBox="0 0 48 48"><circle cx="21" cy="21" r="12"/><path d="m30 30 10 10"/></svg>
+      <div class="tx"><h2>חיפוש לפי מק״ט</h2><p>הקלידו את המספר שעל תווית המוצר</p></div>
+    </button>
     <button class="tile dark" data-open="catalog">
       <div class="hd"><svg class="ic" viewBox="0 0 48 48"><path d="M24 6v8M14 26a10 10 0 0 1 20 0z"/><path d="M19 26v4a5 5 0 0 0 10 0v-4"/><path d="M10 38h28"/></svg></div>
       <div class="tx"><h2>קטלוג המוצרים</h2><p>גופי תאורה, פסי לד, מסילות, תאורת גן, מאווררים ונורות</p></div>
@@ -221,6 +237,17 @@ main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:clamp
       <div><ol class="steps" id="qsteps"></ol>
       <p class="alt" id="qalt"></p></div>
     </div>
+  </div>
+</div>
+
+<div class="sheet" id="skuSheet" role="dialog" aria-modal="true" aria-labelledby="skT">
+  <div class="panel sku">
+    <button class="close" data-close aria-label="סגירה">×</button>
+    <h3 id="skT">חיפוש לפי מק״ט</h3>
+    <p class="sub">המק״ט מופיע על תווית המוצר</p>
+    <div id="skuVal" class="skuval" dir="ltr" aria-live="polite"></div>
+    <div class="pad" id="pad"></div>
+    <button class="gobtn" id="skuGo" disabled>חיפוש</button>
   </div>
 </div>
 
@@ -305,6 +332,7 @@ const closeAll = () => document.querySelectorAll('.sheet.on').forEach(s => s.cla
 document.querySelectorAll('[data-open]').forEach(b => b.addEventListener('click', () => {
   const k = b.dataset.open;
   if (k === 'catalog') { $('#catalog').classList.add('on'); return; }
+  if (k === 'sku') { skuOpen(); return; }
   const q = QR[k];
   $('#qt').textContent = q.t; $('#qs').textContent = q.s;
   {const g=qrcode(0,'M');g.addData(q.qr);g.make();$('#qbox').innerHTML=g.createSvgTag({cellSize:4,margin:2,scalable:true});}
@@ -345,6 +373,22 @@ function wake(){
   idle = 0;
   if (saver.classList.contains('on')) { saver.classList.remove('on'); clearInterval(slideT); }
 }
+const SEARCH = q => BASE + 'items.asp?IsPostback=true&Qsearch=' + encodeURIComponent(q) + '&qmanufact=&stype=M&key=s';
+let sku = '';
+function skuShow(){ $('#skuVal').textContent = sku; $('#skuGo').disabled = !sku; }
+function skuOpen(){ sku = ''; skuShow(); $('#skuSheet').classList.add('on'); }
+$('#pad').innerHTML = ['1','2','3','4','5','6','7','8','9','נקה','0','⌫'].map(k => `<button data-k="${k}"${(k.length > 1 || k === '⌫') ? ' class="fn"' : ''} aria-label="${k === '⌫' ? 'מחיקה' : k}">${k}</button>`).join('');
+$('#pad').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const k = b.dataset.k;
+  if (k === 'נקה') sku = ''; else if (k === '⌫') sku = sku.slice(0, -1); else if (sku.length < 10) sku += k;
+  skuShow();
+});
+$('#skuGo').addEventListener('click', () => {
+  if (!sku) return;
+  const u = SEARCH(sku); closeAll();
+  if (USE_IFRAME) openWeb(u); else location.href = u;
+});
 const LOADED = Date.now();
 let webT = null, askT = null;
 function openWeb(url){ closeAll(); $('#webFrame').src = url; $('#web').classList.add('on'); idle = 0; armWeb(); }
