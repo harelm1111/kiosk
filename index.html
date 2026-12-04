@@ -72,6 +72,9 @@ main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:clamp
 .steps li{margin-bottom:8px}
 .alt{margin-top:14px;color:var(--mut);font-size:16px}
 .alt bdi{color:var(--ink);font-weight:500;white-space:nowrap}
+/* bottom bar (bar.js) */
+#saver.on ~ #l4lbar{display:none!important}
+.sheet{padding-bottom:100px}
 /* SKU search */
 .tiles{grid-template-rows:auto}
 .tile.search{grid-column:1/-1;flex-direction:row;align-items:center;justify-content:flex-start;gap:18px;padding:18px 22px;background:var(--bg);border:3px solid var(--acc)}
@@ -405,6 +408,9 @@ $('#pad').addEventListener('click', e => {
   else if (sku.length < 30) sku += (k === SP ? (sku && !sku.endsWith(' ') ? ' ' : '') : k);
   skuShow();
 });
+function hashCheck(){ if (location.hash === '#search') { history.replaceState(null, '', location.pathname + location.search); closeAll(); skuOpen(); } }
+window.addEventListener('hashchange', hashCheck); hashCheck();
+window.l4lHome = () => { closeAll(); window.scrollTo(0, 0); };
 $('#skuGo').addEventListener('click', () => {
   const q = sku.trim(); if (!q) return;
   const u = SEARCH(q); closeAll();
@@ -433,5 +439,6 @@ document.addEventListener('click', e => {
 setInterval(() => { if (!saver.classList.contains('on') && !$('#web').classList.contains('on') && ++idle >= IDLE_SECONDS) startSaver(); }, 1000);
 }
 </script>
+<script src="bar.js"></script>
 </body>
 </html>
