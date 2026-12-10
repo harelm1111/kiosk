@@ -34,7 +34,32 @@
     home: '<svg viewBox="0 0 24 24"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/></svg>'
   };
 
-  function goHome() { location.href = HOME; }
+  /* Usage stats -> Google Form "סטטיסטיקת מסך לקוחות" (responses go to a Google Sheet). Anonymous: only what was tapped. */
+  var FORM = 'https://docs.google.com/forms/d/e/1FAIpQLSfYbs9P6fC229ycwxosYaaMFbqH6TjKh6Vy4PAXG-KXBxXBJw/formResponse';
+  function log(ev) {
+    try {
+      fetch(FORM, { method: 'POST', mode: 'no-cors', keepalive: true,
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: 'entry.109431101=' + encodeURIComponent(String(ev).slice(0, 150)) });
+    } catch (e) {}
+  }
+  window.l4lLog = log;
+  var txt = function (el) { return (el && el.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 60); };
+
+  function goHome(why) { if (why) log(why); location.href = HOME; }
+
+  /* Exact SKU search with a single result -> open the product page directly */
+  function skuDirect() {
+    if (onHome || !/\/items\.asp$/i.test(location.pathname)) return false;
+    var q = (new URLSearchParams(location.search).get('Qsearch') || '').trim();
+    if (!/^\d{4,8}$/.test(q)) return false;
+    var links = {}, n = 0;
+    Array.prototype.forEach.call(document.querySelectorAll('a[href*="/product/"]'), function (a) {
+      if (a.host === location.host && !links[a.pathname]) { links[a.pathname] = a.href; n++; }
+    });
+    if (n !== 1) return false;
+    for (var k in links) { location.replace(links[k]); return true; }
+  }
 
   /* Lift the website's own bottom-fixed widgets (cookie banner, WhatsApp, accessibility) above the bar */
   function lift() {
@@ -70,6 +95,7 @@
     var back = document.getElementById('l4lBack');
     back.onclick = function () {
       if (onHome) { if (window.l4lBack) window.l4lBack(); return; }
+      log('פס: חזרה (באתר)');
       if (history.length > 1) history.back(); else goHome();
     };
     if (onHome) {
@@ -78,12 +104,26 @@
       sync(); setInterval(sync, 400);
     }
     document.getElementById('l4lSearch').onclick = function () {
+      log(onHome ? 'פס: חיפוש' : 'פס: חיפוש (באתר)');
       if (onHome) location.hash = 'search'; else location.href = HOME + '#search';
     };
     document.getElementById('l4lHome').onclick = function () {
-      if (onHome && typeof window.l4lHome === 'function') window.l4lHome(); else goHome();
+      if (onHome && typeof window.l4lHome === 'function') window.l4lHome(); else goHome('פס: דף הבית (באתר)');
     };
 
+    if (onHome) {
+      // what customers tap on the kiosk start page
+      document.addEventListener('click', function (e) {
+        var t = e.target.closest && e.target.closest('.tile, #cats a');
+        if (!t || e.defaultPrevented) return;
+        log(t.classList.contains('tile') ? 'אריח: ' + txt(t.querySelector('h2')) : 'קטגוריה: ' + txt(t));
+      }, true);
+    } else {
+      if (skuDirect()) return;
+      var path = decodeURIComponent(location.pathname);
+      var q = new URLSearchParams(location.search).get('Qsearch');
+      log(q ? 'אתר: תוצאות חיפוש "' + q + '"' : 'אתר: ' + (path === '/' ? 'דף הבית של האתר' : path.replace(/^\//, '')));
+    }
     if (!onHome) {
       [300, 1500, 4000, 8000].forEach(function (ms) { setTimeout(lift, ms); });
       idleWatch();
@@ -103,12 +143,12 @@
       document.addEventListener(ev, function (e) { if (e.target && e.target.id === 'l4lGo') return; reset(); }, { capture: true, passive: true });
     });
     document.getElementById('l4lStay').onclick = reset;
-    document.getElementById('l4lGo').onclick = goHome;
+    document.getElementById('l4lGo').onclick = function () { goHome('עדיין כאן? – למסך הבית'); };
     setInterval(function () {
       t++;
       if (t === IDLE) ask.classList.add('on');
       if (t >= IDLE) document.getElementById('l4lN').textContent = Math.max(0, IDLE + WARN - t);
-      if (t >= IDLE + WARN) goHome();
+      if (t >= IDLE + WARN) goHome('חזרה אוטומטית מהאתר (אין מגע)');
     }, 1000);
   }
 
