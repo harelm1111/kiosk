@@ -39,16 +39,10 @@
     if (isHome) { showSaver(); return; }
     ss(REST, '1'); location.href = SITE;
   }
-  /* forget what the previous customer did (readable cookies + storage; the cart session itself is cleared by Fully) */
+  /* forget what the previous customer did (site storage; cookies + cart session are cleared by Fully on auto reload –
+     the site's own cookies must stay, its bot check needs them) */
   function clearVisitor() {
     try {
-      document.cookie.split(';').forEach(function (c) {
-        var n = c.split('=')[0].trim();
-        if (!n || /^l4l/.test(n)) return;
-        ['', '; domain=' + location.hostname, '; domain=.' + location.hostname.replace(/^www\./, '')].forEach(function (d) {
-          document.cookie = n + '=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/' + d;
-        });
-      });
       Object.keys(localStorage).forEach(function (k) { if (!/^l4l/.test(k)) localStorage.removeItem(k); });
     } catch (e) {}
   }
@@ -213,14 +207,17 @@
     return out;
   }
   function loadProducts(cb) {
-    try { var c = JSON.parse(localStorage.getItem(PCACHE) || 'null'); if (c && c.items && c.items.length >= 4 && Date.now() - c.t < 6 * 3600e3) return cb(c.items); } catch (e) {}
-    fetch('/category/' + encodeURIComponent('המבחר-המלא') + '?OrderBy=7', { credentials: 'omit' })
+    var c = null;
+    try { c = JSON.parse(localStorage.getItem(PCACHE) || 'null'); } catch (e) {}
+    var old = c && c.items && c.items.length >= 4 ? c.items : [];
+    if (old.length && Date.now() - c.t < 6 * 3600e3) return cb(old);
+    fetch('/category/' + encodeURIComponent('המבחר-המלא') + '?OrderBy=7')
       .then(function (r) { return r.arrayBuffer(); })
       .then(function (buf) {
         var items = parseNewest(new TextDecoder('windows-1255').decode(buf));
         if (items.length >= 4) { try { localStorage.setItem(PCACHE, JSON.stringify({ t: Date.now(), items: items })); } catch (e) {} }
-        cb(items);
-      }).catch(function () { cb([]); });
+        cb(items.length >= 4 ? items : old);
+      }).catch(function () { cb(old); });
   }
   function buildSaver() {
     var s = document.createElement('div');
