@@ -11,7 +11,7 @@
   var onSite = location.hostname.replace(/^www\./, '') === 'led4light.co.il';
   var isKioskPage = location.hostname === 'harelm1111.github.io';
   if (!onSite && !isKioskPage) return;          // never touch other sites
-  if (isKioskPage) { location.replace(SITE); return; } // the old start page now just forwards to the site
+  if (isKioskPage) { location.replace(SITE + '#l4lrest'); return; } // the old start page (Fully's start URL / reload) forwards to the site and shows the screensaver
 
   var BAR_H = 90;            // bar height in px (used to lift the site's own bottom widgets)
   var IDLE = 120, WARN = 15; // ask "still here?" after IDLE s without touch, go to rest WARN s later
@@ -122,10 +122,23 @@
     }
   }
 
+  /* read a query parameter; the site's own search box sends windows-1255, ours sends UTF-8 */
+  function qparam(name) {
+    var m = location.search.match(new RegExp('[?&]' + name + '=([^&]*)'));
+    if (!m) return null;
+    var raw = m[1].replace(/\+/g, ' '), bytes = [];
+    for (var i = 0; i < raw.length; i++) {
+      if (raw[i] === '%' && /^[0-9a-f]{2}$/i.test(raw.substr(i + 1, 2))) { bytes.push(parseInt(raw.substr(i + 1, 2), 16)); i += 2; }
+      else bytes.push(raw.charCodeAt(i) & 255);
+    }
+    var u8 = new Uint8Array(bytes);
+    try { return new TextDecoder('utf-8', { fatal: true }).decode(u8); } catch (e) { return new TextDecoder('windows-1255').decode(u8); }
+  }
+
   /* Exact SKU search with a single result -> open the product page directly */
   function skuDirect() {
     if (!/\/items\.asp$/i.test(location.pathname)) return false;
-    var q = (new URLSearchParams(location.search).get('Qsearch') || '').trim();
+    var q = (qparam('Qsearch') || '').trim();
     if (!/^\d{4,8}$/.test(q)) return false;
     var links = {}, n = 0;
     Array.prototype.forEach.call(document.querySelectorAll('a[href*="/product/"]'), function (a) {
@@ -304,7 +317,8 @@
     $('l4lHome').onclick = function () { kbClose(); if (isHome) { window.scrollTo(0, 0); return; } goHome('פס: דף הבית'); };
 
     var path = decodeURIComponent(location.pathname);
-    var sq = new URLSearchParams(location.search).get('Qsearch');
+    var sq = qparam('Qsearch');
+    if (location.hash === '#l4lrest') { history.replaceState(null, '', location.pathname + location.search); if (isHome) ss(REST, '1'); }
     if (ss(REST) === '1' && isHome) showSaver();
     else log(sq ? 'אתר: תוצאות חיפוש "' + sq + '"' : 'אתר: ' + (isHome ? 'דף הבית של האתר' : path.replace(/^\//, '')));
 
